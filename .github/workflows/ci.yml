@@ -16,6 +16,9 @@ jobs:
     name: Build and Scan Docker Image
     runs-on: ubuntu-latest
 
+    outputs:
+      image-digest: ${{ steps.push.outputs.digest }}
+
     steps:
       - name: Checkout source code
         uses: actions/checkout@v7
@@ -44,5 +47,22 @@ jobs:
         run: docker tag container-cicd-app:${{ github.sha }} ghcr.io/${{ github.repository_owner }}/container-cicd-app:${{ github.sha }}
 
       - name: Push Docker image to GHCR
+        id: push
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        run: docker push ghcr.io/${{ github.repository_owner }}/container-cicd-app:${{ github.sha }}
+        shell: bash
+        run: |
+          IMAGE="ghcr.io/${{ github.repository_owner }}/container-cicd-app:${{ github.sha }}"
+
+          PUSH_OUTPUT=$(docker push "$IMAGE" 2>&1)
+          echo "$PUSH_OUTPUT"
+
+          DIGEST=$(echo "$PUSH_OUTPUT" | grep -o 'digest: sha256:[a-f0-9]*' | tail -n 1 | awk '{print $2}')
+
+          if [ -z "$DIGEST" ]; then
+            echo "Failed to capture image digest"
+            exit 1
+          fi
+
+          echo "digest=$DIGEST" >> "$GITHUB_OUTPUT"
+
+          echo "Successfully captured image digest: $DIGEST"
