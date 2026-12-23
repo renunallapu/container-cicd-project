@@ -77,12 +77,7 @@ jobs:
               Buffer.from(token.split('.')[1], 'base64url').toString()
             );
             core.info(`OIDC subject: ${payload.sub}`);
-            core.info(`OIDC audience: ${payload.aud}`);      - name: Configure AWS credentials
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        uses: aws-actions/configure-aws-credentials@v4
-        with:
-          role-to-assume: arn:aws:iam::312209831961:role/GitHub-Actions-SSM-Role
-          aws-region: ap-south-1
+            core.info(`OIDC audience: ${payload.aud}`);
       - name: Configure AWS credentials
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: aws-actions/configure-aws-credentials@v4
